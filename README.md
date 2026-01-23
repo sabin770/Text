@@ -43,6 +43,7 @@ Through developing this bot, I aimed to learn:
 
 
 ## 📁 Project Structure
+ ```json
 📁 Text
 ├── 📁 node_modules/
 ├── 📁 commands/
@@ -59,3 +60,4 @@ Through developing this bot, I aimed to learn:
 ├── package-lock.json
 ├── package.json
 └── README.md
+```
