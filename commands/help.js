@@ -4,7 +4,7 @@ module.exports = {
     desc: 'This displays the commands or more info on a specific command',
     example: ['wow help', 'wow help slots'],
     related: [],
-    permissions: ['sendMessages'],
+    permissions: ['SendMessages'],
     group: ['utility'],
     cooldown: 5000,
     half: 100,
@@ -54,7 +54,7 @@ module.exports = {
         // Build embed
         const embed = {
             description: `Here is the list of commands!\nFor more info on a specific command, use \`${PREFIX} help {command}\``,
-            color: 0xff69b4, // Pink color
+            color: 0x808080, // gray
             author: { 
                 name: 'Command List', 
                 icon_url: message.author.displayAvatarURL()

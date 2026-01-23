@@ -3,9 +3,9 @@ module.exports = {
     alias: ['coinflip', 'cf', 'coin', 'flip'],
     desc: 'Flip a coin to earn some cowoncy! You can also shorten the command like in the example!',
     args: '[head|tail] {bet}',
-    example: ['wow coinflip head 25', 'wow cf t 25', 'wow flip heads all'],
+    example: ['w coinflip head 25', 'w cf t 25', 'w flip heads all'],
     related: ['slots'],
-    permissions: ['sendMessages'],
+    permissions: ['SendMessages'],
     group: ['gambling'],
     cooldown: 15000,
     half: 90,
@@ -23,7 +23,7 @@ module.exports = {
         let bet = 1;
         let arg1 = args[0];
         const displayName = message.author.displayName;
-
+        
         // Parse arguments
         if (this.isInt(arg1)) {
             bet = parseInt(arg1);
@@ -36,7 +36,7 @@ module.exports = {
         } else if (args[1] && args[1].toLowerCase() === 'all') {
             bet = 'all';
         } else if (args.length > 1 && !this.isInt(args[1]) && args[1].toLowerCase() !== 'all') {
-            return message.channel.send('❌ Invalid arguments! Usage: `wow coinflip [head|tail] <amount|all>`');
+            return message.channel.send('❌ Invalid arguments! Usage: `w coinflip [head|tail] <amount|all>`');
         }
 
         // Get user choice (default to heads if not specified)
@@ -57,10 +57,10 @@ module.exports = {
             return message.channel.send('❌ Do you understand how cowoncy works..??');
         }
 
-        // Simulate database check (replace with actual database query)
-        // const sql = 'SELECT money FROM cowoncy WHERE id = ' + message.author.id + ';';
-        // const result = await p.query(sql);
-        const userBalance = 50000; // Placeholder - replace with actual balance check
+        // Simulate database check (using actual db)
+        const userId = message.author.id;
+        const db = require('../utils/database');
+        const userBalance = await db.getBalance(userId);
         let hasBalance = true;
         
         if (bet === 'all') {
@@ -85,18 +85,17 @@ module.exports = {
         if (rand === 0 && choice === 't') win = true; // tails
         else if (rand === 1 && choice === 'h') win = true; // heads
 
-        // Simulate database update (replace with actual database update)
-        // const sql = 'UPDATE cowoncy SET money = money ' + (win ? '+' : '-') + ' ' + bet + ' WHERE id = ' + message.author.id + ';';
-        // await p.query(sql);
-
-        // Logging (simulated)
-        // if (win) {
-        //     p.logger.incr('cowoncy', bet, { type: 'coinflip' }, p.msg);
-        //     p.logger.incr('gamble', 1, { type: 'coinflip' }, p.msg);
-        // } else {
-        //     p.logger.decr('cowoncy', bet * -1, { type: 'coinflip' }, p.msg);
-        //     p.logger.decr('gamble', -1, { type: 'coinflip' }, p.msg);
-        // }
+        // Update database
+        let newBalance;
+        if (win) {
+            newBalance = await db.addBalance(userId, bet * 2);
+        } else {
+            const success = await db.deductBalance(userId, bet);
+            if (!success) {
+                return message.channel.send(`**🚫 | ${displayName}**, You don't have enough cowoncy!`);
+            }
+            newBalance = await db.getBalance(userId);
+        }
 
         // Create messages
         const choiceText = choice === 'h' ? '**heads**' : '**tails**';

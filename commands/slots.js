@@ -3,9 +3,9 @@ module.exports = {
     alias: ['slots', 'slot', 's'],
     desc: 'Bet your money in the slot machine! Earn up to 10x your money!',
     args: '{amount}',
-    example: ['wow slots 1000', 'wow slots all', 'wow s 100'],
+    example: ['w slots 1000', 'w slots all', 'w s 100'],
     related: ['help'],
-    permissions: ['sendMessages'],
+    permissions: ['SendMessages'],
     group: ['gambling'],
     cooldown: 15000,
     half: 90,
@@ -31,7 +31,7 @@ module.exports = {
         if (args.length === 0) {
             amount = 1; // Default bet
         } else if (args[0].toLowerCase() === 'all') {
-            amount = 250000; // Placeholder for "all"
+            amount = 'all';
         } else if (this.isInt(args[0])) {
             amount = parseInt(args[0]);
         } else {
@@ -41,6 +41,19 @@ module.exports = {
         // Validate amount
         if (amount < 1) {
             return message.channel.send(`🚫 | ${displayName}, uwu.. you can't bet 0 silly!`);
+        }
+
+        // Check balance from database
+        const userId = message.author.id;
+        const db = require('../utils/database');
+        const userBalance = await db.getBalance(userId);
+        
+        if (amount === 'all') {
+            amount = userBalance;
+        }
+
+        if (amount > userBalance) {
+            return message.channel.send(`🚫 | ${displayName}, you don't have enough cowoncy!`);
         }
 
         if (amount > maxBet) {
@@ -84,6 +97,13 @@ module.exports = {
             if (slot2 === slots.length - 2) slot2++;
             
             rslots = [slots[slot1], slots[slot2], slots[slot3]];
+        }
+
+        // Update database
+        if (win > 0) {
+            await db.addBalance(userId, win);
+        } else {
+            await db.deductBalance(userId, amount);
         }
 
         // Format win message

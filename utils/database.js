@@ -1,39 +1,102 @@
-// Simple in-memory database for demonstration
-// In a real bot, use SQLite, PostgreSQL, MongoDB, etc.
+const User = require('../models/User');
 
-class SimpleDatabase {
-    constructor() {
-        this.balances = new Map(); // userID -> balance
-        // Initialize with some demo balances
-        this.balances.set('DEMO_USER_1', 10000);
-        this.balances.set('DEMO_USER_2', 5000);
-    }
-
-    getBalance(userId) {
-        return this.balances.get(userId) || 0;
-    }
-
-    setBalance(userId, amount) {
-        this.balances.set(userId, amount);
-        return amount;
-    }
-
-    addBalance(userId, amount) {
-        const current = this.getBalance(userId);
-        const newBalance = current + amount;
-        this.balances.set(userId, newBalance);
-        return newBalance;
-    }
-
-    deductBalance(userId, amount) {
-        const current = this.getBalance(userId);
-        if (current < amount) {
-            return false; // Insufficient funds
+class Database {
+    async getBalance(userId) {
+        try {
+            const user = await User.findOne({ userId });
+            if (!user) {
+                // Create new user with default balance
+                const newUser = new User({ 
+                    userId, 
+                    balance: 10000 
+                });
+                await newUser.save();
+                return newUser.balance;
+            }
+            return user.balance;
+        } catch (error) {
+            console.error('Error getting balance:', error.message);
+            return 10000; // Default balance
         }
-        const newBalance = current - amount;
-        this.balances.set(userId, newBalance);
-        return newBalance;
+    }
+
+    async setBalance(userId, amount) {
+        try {
+            const user = await User.findOneAndUpdate(
+                { userId },
+                { 
+                    balance: amount,
+                    updatedAt: new Date()
+                },
+                { 
+                    new: true, 
+                    upsert: true,
+                    setDefaultsOnInsert: true 
+                }
+            );
+            return user.balance;
+        } catch (error) {
+            console.error('Error setting balance:', error.message);
+            return 0;
+        }
+    }
+
+    async addBalance(userId, amount) {
+        try {
+            const user = await User.findOne({ userId });
+            if (!user) {
+                const newUser = new User({ 
+                    userId, 
+                    balance: 10000 + amount 
+                });
+                await newUser.save();
+                return newUser.balance;
+            }
+            
+            user.balance += amount;
+            user.updatedAt = new Date();
+            await user.save();
+            
+            return user.balance;
+        } catch (error) {
+            console.error('Error adding balance:', error.message);
+            return 0;
+        }
+    }
+
+    async deductBalance(userId, amount) {
+        try {
+            const user = await User.findOne({ userId });
+            if (!user) {
+                return false;
+            }
+            
+            if (user.balance < amount) {
+                return false;
+            }
+            
+            user.balance -= amount;
+            user.updatedAt = new Date();
+            await user.save();
+            
+            return user.balance;
+        } catch (error) {
+            console.error('Error deducting balance:', error.message);
+            return false;
+        }
+    }
+
+    async getTopUsers(limit = 10) {
+        try {
+            return await User.find()
+                .sort({ balance: -1 })
+                .limit(limit)
+                .select('userId balance');
+        } catch (error) {
+            console.error('Error getting top users:', error.message);
+            return [];
+        }
     }
 }
 
-module.exports = new SimpleDatabase();
+module.exports = new Database();
