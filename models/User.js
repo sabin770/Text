@@ -10,6 +10,14 @@ const userSchema = new mongoose.Schema({
         type: Number,
         default: 10000
     },
+    dailyStreak: {
+        type: Number,
+        default: 0
+    },
+    lastDaily: {
+        type: Date,
+        default: null
+    },
     createdAt: {
         type: Date,
         default: Date.now
@@ -20,7 +28,7 @@ const userSchema = new mongoose.Schema({
     }
 });
 
-// Simple update without next function
+// Update timestamp before saving
 userSchema.pre('save', function() {
     this.updatedAt = Date.now();
 });
