@@ -15,6 +15,7 @@ const client = new Client({
 client.prefixCommands = new Collection();
 const cooldowns = new Collection();
 const PREFIX = process.env.PREFIX || 'wow';
+const OWNER_ID = process.env.OWNER_ID; // Get owner ID from .env
 
 // MongoDB Connection
 async function connectToDatabase() {
@@ -97,6 +98,29 @@ function loadCommands() {
     }
 }
 
+// Send DM to owner function (reusable)
+async function sendOwnerDM(message) {
+    if (!OWNER_ID) {
+        console.log('⚠️  OWNER_ID not set in .env file');
+        return;
+    }
+    
+    try {
+        const owner = await client.users.fetch(OWNER_ID);
+        await owner.send(message);
+        console.log(`📨 DM sent to owner: ${owner.tag}`);
+    } catch (error) {
+        console.error('❌ Failed to send DM to owner:', error.message);
+        
+        // Check specific error codes
+        if (error.code === 50007) { // Cannot send messages to this user
+            console.log('⚠️  Cannot send DM to owner (DMs might be closed)');
+        } else if (error.code === 10013) { // Unknown user
+            console.log('⚠️  Owner user not found. Check your OWNER_ID in .env');
+        }
+    }
+}
+
 // Bot ready event
 client.once('ready', async () => {
     console.log(`\n🎉 ========================================`);
@@ -110,6 +134,10 @@ client.once('ready', async () => {
     
     // Set bot activity
     client.user.setActivity(`${PREFIX} help`, { type: 'PLAYING' });
+    
+    // Send DM to owner when bot comes online
+    const onlineMessage = `🤖 **Bot Online!**\n• Logged in as: ${client.user.tag}\n• Servers: ${client.guilds.cache.size}\n• Commands: ${client.prefixCommands.size}\n• Time: ${new Date().toLocaleString()}\n\nBot is now active and ready! 🚀`;
+    await sendOwnerDM(onlineMessage);
     
     // Log guilds (optional, for debugging)
     client.guilds.cache.forEach(guild => {
@@ -206,10 +234,18 @@ client.on('warn', warning => {
 
 client.on('disconnect', event => {
     console.warn(`🔌 Bot disconnected: ${event.reason} (${event.code})`);
+    
+    // Optional: Send DM on disconnect
+    const disconnectMessage = `🔌 **Bot Disconnected!**\n• Reason: ${event.reason}\n• Code: ${event.code}\n• Time: ${new Date().toLocaleString()}`;
+    sendOwnerDM(disconnectMessage);
 });
 
 client.on('reconnecting', () => {
     console.log('🔄 Bot reconnecting...');
+    
+    // Optional: Send DM when reconnecting
+    const reconnectMessage = `🔄 **Bot Reconnecting...**\n• Time: ${new Date().toLocaleString()}\n• Attempting to reconnect...`;
+    sendOwnerDM(reconnectMessage);
 });
 
 // Process error handling
@@ -223,6 +259,10 @@ process.on('uncaughtException', error => {
 
 process.on('SIGINT', async () => {
     console.log('\n👋 Shutting down bot...');
+    
+    // Send shutdown notification to owner
+    const shutdownMessage = `🛑 **Bot Shutting Down!**\n• Time: ${new Date().toLocaleString()}\n• Reason: Manual shutdown (SIGINT)`;
+    await sendOwnerDM(shutdownMessage);
     
     // Close MongoDB connection
     if (mongoose.connection.readyState === 1) {
@@ -244,6 +284,19 @@ async function startBot() {
     try {
         console.log('🚀 Starting bot...');
         
+        // Check for required environment variables
+        if (!process.env.DISCORD_TOKEN) {
+            console.error('❌ DISCORD_TOKEN not found in .env file!');
+            console.log('💡 Make sure your .env file has: DISCORD_TOKEN=your_bot_token_here');
+            process.exit(1);
+        }
+        
+        if (!OWNER_ID) {
+            console.warn('⚠️  OWNER_ID not found in .env file');
+            console.log('💡 Add to .env: OWNER_ID=your_discord_user_id');
+            console.log('💡 Bot will still work, but no DMs will be sent to owner');
+        }
+        
         // Load commands first
         loadCommands();
         
@@ -252,16 +305,15 @@ async function startBot() {
         
         // Login to Discord
         const token = process.env.DISCORD_TOKEN;
-        if (!token) {
-            console.error('❌ DISCORD_TOKEN not found in .env file!');
-            console.log('💡 Make sure your .env file has: DISCORD_TOKEN=your_bot_token_here');
-            process.exit(1);
-        }
-        
         await client.login(token);
         
     } catch (error) {
         console.error('❌ Failed to start bot:', error);
+        
+        // Send error notification if possible
+        const errorMessage = `❌ **Bot Failed to Start!**\n• Error: ${error.message}\n• Time: ${new Date().toLocaleString()}`;
+        sendOwnerDM(errorMessage);
+        
         process.exit(1);
     }
 }

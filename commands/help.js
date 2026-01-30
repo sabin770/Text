@@ -30,15 +30,36 @@ module.exports = {
         // Group commands by category
         const categories = {};
         
-        commands.forEach((cmd, alias) => {
-            // Get main alias
+        // Track processed commands to avoid duplicates
+        const processedCommands = new Set();
+        
+        // Convert commands Map to array for easier processing
+        const commandArray = Array.from(commands.values());
+        
+        // Process each command only once
+        for (const cmd of commandArray) {
+            // Skip if no alias array
+            if (!cmd.alias || !Array.isArray(cmd.alias) || cmd.alias.length === 0) {
+                continue;
+            }
+            
+            // Get main alias (first in the array)
             const mainAlias = cmd.alias[0];
             
             // Skip if we've already processed this command
-            if (categories[mainAlias]) return;
+            if (processedCommands.has(mainAlias)) {
+                continue;
+            }
+            
+            // Mark this command as processed
+            processedCommands.add(mainAlias);
+            
+            // Get category (default to 'gambling' if not specified)
+            const group = cmd.group && Array.isArray(cmd.group) && cmd.group.length > 0 
+                ? cmd.group[0].toLowerCase() 
+                : 'gambling';
             
             // Create category array if it doesn't exist
-            const group = cmd.group ? cmd.group[0] : 'Gambling';
             if (!categories[group]) {
                 categories[group] = [];
             }
@@ -46,10 +67,9 @@ module.exports = {
             // Add command to category
             categories[group].push({
                 name: mainAlias,
-                aliases: cmd.alias.slice(1).join(', '),
                 description: cmd.desc || 'No description'
             });
-        });
+        }
 
         // Build embed
         const embed = {
@@ -66,30 +86,54 @@ module.exports = {
             timestamp: new Date()
         };
 
-        // Add fields for each category
-        for (const [category, cmds] of Object.entries(categories)) {
-            let categoryName = '';
-            let categoryEmoji = '📁';
-            
-            switch(category) {
-                case 'gambling':
-                    categoryName = '🎲 Gambling';
-                    break;
-                case 'utility':
-                    categoryName = '🛠️ Utility';
-                    break;
-                default:
-                    categoryName = `📁 ${category.charAt(0).toUpperCase() + category.slice(1)}`;
-            }
-            
-            const commandList = cmds.map(cmd => `\`${cmd.name}\``).join('  ');
-            if (commandList) {
+        // Define category order and display names
+        const categoryOrder = ['gambling', 'economy', 'utility', 'other'];
+        const categoryNames = {
+            'gambling': '🎲 Gambling',
+            'economy': '💰 Economy', 
+            'utility': '🛠️ Utility',
+            'other': '📁 Other'
+        };
+
+        // Process categories in order
+        for (const category of categoryOrder) {
+            if (categories[category] && categories[category].length > 0) {
+                // Sort commands alphabetically
+                categories[category].sort((a, b) => a.name.localeCompare(b.name));
+                
+                const commandList = categories[category].map(cmd => `\`${cmd.name}\``).join('  ');
+                const displayName = categoryNames[category] || `📁 ${category.charAt(0).toUpperCase() + category.slice(1)}`;
+                
                 embed.fields.push({
-                    name: categoryName,
-                    value: commandList,
+                    name: displayName,
+                    value: commandList || 'No commands',
                     inline: false
                 });
             }
+        }
+
+        // Add any remaining categories not in the predefined order
+        for (const [category, cmds] of Object.entries(categories)) {
+            if (!categoryOrder.includes(category)) {
+                cmds.sort((a, b) => a.name.localeCompare(b.name));
+                const commandList = cmds.map(cmd => `\`${cmd.name}\``).join('  ');
+                const displayName = `📁 ${category.charAt(0).toUpperCase() + category.slice(1)}`;
+                
+                embed.fields.push({
+                    name: displayName,
+                    value: commandList || 'No commands',
+                    inline: false
+                });
+            }
+        }
+
+        // Check if there are no commands
+        if (embed.fields.length === 0) {
+            embed.fields.push({
+                name: 'No Commands',
+                value: 'There are no commands available.',
+                inline: false
+            });
         }
 
         await message.channel.send({ embeds: [embed] });
@@ -101,19 +145,15 @@ module.exports = {
         const commands = message.client.prefixCommands;
         
         // Find command (check by any alias)
-        let command;
+        let command = null;
         const normalizedName = commandName.toLowerCase();
         
-        // First try exact match
-        command = commands.get(normalizedName);
-        
-        if (!command) {
-            // Try to find by main alias
-            for (const [alias, cmd] of commands) {
-                if (cmd.alias && cmd.alias[0] === normalizedName) {
-                    command = cmd;
-                    break;
-                }
+        // Search through all commands
+        for (const [alias, cmd] of commands) {
+            // Check if this command has the alias we're looking for
+            if (cmd.alias && cmd.alias.some(a => a.toLowerCase() === normalizedName)) {
+                command = cmd;
+                break;
             }
         }
         
