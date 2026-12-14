@@ -1,6 +1,6 @@
 # - Fun & Educational Discord Bot
 
-## 📚 About This Project
+##  About This Project
 
 This is a **fun and educational Discord bot** created primarily for **learning programming purposes from https://owobot.fandom.com/wiki/OwO_Bot_Wiki**.  hands-on project to understand:
 
@@ -10,7 +10,7 @@ This is a **fun and educational Discord bot** created primarily for **learning p
 - Project structure and organization
 - Version control with Git
 
-## 🎯 Learning Objectives
+##  Learning Objectives
 
 Through developing this bot, I aimed to learn:
 
@@ -34,7 +34,7 @@ Through developing this bot, I aimed to learn:
    - Documentation writing
    - Code readability and maintainability
 
-## 🤖 Bot Features
+##  Bot Features
 
 ### Current Commands:
 - **`help`** - Shows available commands and how to use them
@@ -42,18 +42,18 @@ Through developing this bot, I aimed to learn:
 - **`coinflip`** - Play simple head or tail game with virtual currency
 
 
-## 📁 Project Structure
+##  Project Structure
  ```json
-📁 Text
-├── 📁 node_modules/
-├── 📁 commands/
+ Text
+├──  node_modules/
+├──  commands/
 │   ├── help.js
 │   ├── coinflip.js
 │   └── slots.js
-├── 📁 utils/
-│   ├── 📁 images (removed)
-│   └── 📁 database
-├── 📁 config/ (optional, for configuration files)
+├──  utils/
+│   ├──  images (removed)
+│   └──  database
+├──  config/ (optional, for configuration files)
 ├── .env.example
 ├── .gitignore
 ├── index.js
